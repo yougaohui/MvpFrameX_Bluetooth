@@ -5,6 +5,13 @@ import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
 
+import com.blankj.utilcode.util.Utils;
+import com.squareup.leakcanary.LeakCanary;
+import com.squareup.leakcanary.RefWatcher;
+
+import java.io.File;
+import java.util.List;
+
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -21,10 +28,6 @@ import me.mvp.demo.app.config.RetrofitConfig;
 import me.mvp.demo.app.config.RxCacheConfig;
 import me.mvp.demo.entity.User;
 import me.mvp.demo.mvp.login.LoginActivity;
-
-import com.squareup.leakcanary.LeakCanary;
-import com.squareup.leakcanary.RefWatcher;
-
 import me.mvp.frame.base.App;
 import me.mvp.frame.base.delegate.ApplicationLifecycles;
 import me.mvp.frame.di.module.AppConfigModule;
@@ -33,9 +36,6 @@ import me.mvp.frame.integration.ConfigModule;
 import me.mvp.frame.utils.GsonUtils;
 import me.mvp.frame.utils.PreferencesUtils;
 import me.mvp.frame.utils.ProjectUtils;
-
-import java.io.File;
-import java.util.List;
 
 /**
  * 全局配置信息在此配置，需要将此实现类声明到 AndroidManifest 中
@@ -103,6 +103,7 @@ public class AppConfiguration implements ConfigModule {
                     User user = GsonUtils.Companion.getEntity(value, User.class);
                     ((App) application).getAppComponent().extras().put(LoginActivity.class.getName(), user);
                 }
+                Utils.init(application);
             }
 
             @Override
