@@ -2,10 +2,13 @@ package me.mvp.demo.app;
 
 import android.app.Activity;
 import android.app.Application;
+import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.os.Bundle;
 
+import com.blankj.utilcode.util.LogUtils;
 import com.blankj.utilcode.util.Utils;
+import com.clj.fastble.BleManager;
 import com.squareup.leakcanary.LeakCanary;
 import com.squareup.leakcanary.RefWatcher;
 
@@ -16,6 +19,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.multidex.MultiDex;
+
 import me.mvp.demo.BuildConfig;
 import me.mvp.demo.app.api.Api;
 import me.mvp.demo.app.config.DBConfig;
@@ -80,6 +84,11 @@ public class AppConfiguration implements ConfigModule {
             public void onCreate(@NonNull Application application) {
                 // LeakCanary内存泄露检查
                 ((App) application).getAppComponent().extras().put(RefWatcher.class.getName(), BuildConfig.DEBUG_FLAG ? LeakCanary.install(application) : RefWatcher.DISABLED);
+                //初始化蓝牙
+                Utils.init(application);
+                //初始化蓝牙相关
+                BleManager bleMannager = BleManager.getInstance();
+                bleMannager.init(application);
             }
 
             @Override
