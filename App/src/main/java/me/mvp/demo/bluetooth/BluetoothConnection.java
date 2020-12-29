@@ -11,7 +11,6 @@ import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
 
-import java.util.concurrent.locks.ReentrantLock;
 
 import me.mvp.demo.app.eventbus.BleConnectEvent;
 import me.mvp.demo.app.utils.EventBusTags;

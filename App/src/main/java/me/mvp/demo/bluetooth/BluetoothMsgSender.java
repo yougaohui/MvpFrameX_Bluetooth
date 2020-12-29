@@ -7,6 +7,7 @@ import com.clj.fastble.exception.BleException;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -17,6 +18,8 @@ public class BluetoothMsgSender {
 
     private ExecutorService mSingleThreadExecutor = Executors.newSingleThreadExecutor();
     private SynchronousQueue<BluetoothMessage> mMessagePool = new SynchronousQueue();
+
+    public static Semaphore mWriteCharacerLock = new Semaphore(1);
 
     public static BluetoothMsgSender getInstance() {
         return mInstance;
@@ -41,18 +44,22 @@ public class BluetoothMsgSender {
 
     private void sendMessage(BluetoothMessage msg) throws InterruptedException {
         if (BluetoothConnection.getInstance().isConnected()) {
+            mWriteCharacerLock.acquire(1);
             BluetoothConnection.getInstance().write(msg, new BleWriteCallback() {
                 @Override
                 public void onWriteSuccess(int current, int total, byte[] justWrite) {
-                    mListenMessageThread.notify();
+                    Log.i(TAG, "onWriteSuccess current:" + current + ",total:" + total);
+                    if (current >= total) {
+                        mWriteCharacerLock.release();
+                    }
                 }
 
                 @Override
                 public void onWriteFailure(BleException exception) {
-                    mListenMessageThread.unLock();
+                    Log.i(TAG, "onWriteFailure:" + exception.toString());
+                    mWriteCharacerLock.release();
                 }
             });
-            wait();
         } else {
             Log.e(TAG, "ble disconencted");
             mMessagePool.clear();
@@ -72,7 +79,6 @@ public class BluetoothMsgSender {
                     Log.i(TAG, "start read msg");
                     BluetoothMessage msg = mMessagePool.take();
                     sendMessage(msg);
-                    Log.i(TAG, "send msg:" + msg.toString());
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
