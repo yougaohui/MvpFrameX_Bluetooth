@@ -6,7 +6,9 @@ import android.util.Log;
 import com.blankj.utilcode.util.ConvertUtils;
 import com.clj.fastble.BleManager;
 import com.clj.fastble.callback.BleGattCallback;
+import com.clj.fastble.callback.BleIndicateCallback;
 import com.clj.fastble.callback.BleNotifyCallback;
+import com.clj.fastble.callback.BleReadCallback;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.data.BleDevice;
 import com.clj.fastble.exception.BleException;
@@ -16,18 +18,12 @@ import me.mvp.demo.app.eventbus.BleConnectEvent;
 import me.mvp.demo.app.utils.EventBusTags;
 import me.mvp.demo.app.utils.EventBusUtils;
 
-public class BluetoothConnection {
+public abstract class BluetoothConnection implements BleConfigImp {
     private final String TAG = "BluetoothConnection";
-
-    private static BluetoothConnection mConnection = new BluetoothConnection();
 
     private BleManager mBleManager = BleManager.getInstance();
 
     private BleDevice mConnectedDeivce;
-
-    public static BluetoothConnection getInstance() {
-        return mConnection;
-    }
 
     public synchronized void connect(String address) {
         mBleManager.connect(address, new BleGattCallback() {
@@ -38,12 +34,13 @@ public class BluetoothConnection {
 
             @Override
             public void onConnectFail(BleDevice bleDevice, BleException exception) {
-                Log.e(TAG, "onConnectFail:" + exception.toString());
+                Log.e(TAG, "onConnectFail:" + bleDevice.getMac() + ";exception:" + exception.toString());
                 EventBusUtils.post(new BleConnectEvent(-1), EventBusTags.CONNECT_STATE);
             }
 
             @Override
             public void onConnectSuccess(BleDevice bleDevice, BluetoothGatt gatt, int status) {
+                Log.e(TAG, "onConnectSuccess:" + bleDevice.getMac());
                 mConnectedDeivce = bleDevice;
                 openNotify(bleDevice);
             }
@@ -57,14 +54,22 @@ public class BluetoothConnection {
     }
 
 
-    protected void write(BluetoothMessage message,BleWriteCallback callback) {
-        mBleManager.write(mConnectedDeivce, Profile.uartServiceUUID, Profile.uartWriteCharacteristicUUID, message.getValue(),callback);
+    public void write(BluetoothMessage message,BleWriteCallback callback) {
+        mBleManager.write(mConnectedDeivce, getServiceUUID(), getWriteCharcUUID(), message.getValue(),callback);
+    }
+
+    public void read(BleReadCallback callback) {
+        mBleManager.read(mConnectedDeivce, getServiceUUID(), getReadCharcUUID(), callback);
+    }
+
+    public void indicate(BleIndicateCallback callback) {
+        mBleManager.indicate(mConnectedDeivce, getServiceUUID(), getIndicateCharcUUID(), callback);
     }
 
     private void openNotify(BleDevice bleDevice) {
         mBleManager.notify(bleDevice,
-                Profile.uartServiceUUID,
-                Profile.uartNotifyCharacteristicUUID, new BleNotifyCallback() {
+                getServiceUUID(),
+                getNotifyCharcUUID(), new BleNotifyCallback() {
                     @Override
                     public void onNotifySuccess() {
                         Log.e(TAG, "onNotifySuccess");

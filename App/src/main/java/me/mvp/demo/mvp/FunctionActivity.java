@@ -11,6 +11,8 @@ import butterknife.BindView;
 import me.mvp.demo.R;
 import me.mvp.demo.bluetooth.BluetoothMessage;
 import me.mvp.demo.bluetooth.BluetoothMsgSender;
+import me.mvp.demo.yoyo.YoYoBluetoothMessageSender;
+import me.mvp.demo.yoyo.YoYoBlutoothConnection;
 import me.mvp.frame.base.BaseActivity;
 import me.mvp.frame.frame.IPresenter;
 
@@ -37,6 +39,6 @@ public class FunctionActivity extends BaseActivity {
 
     public void onClickTest1(View view) {
         String content = mEdtContent.getText().toString();
-        BluetoothMsgSender.getInstance().putMessage(new BluetoothMessage(content.getBytes(),"aaaaaaaaaa"));
+        YoYoBluetoothMessageSender.getInstance().putMessage(new BluetoothMessage(content.getBytes(),"aaaaaaaaaa"));
     }
 }

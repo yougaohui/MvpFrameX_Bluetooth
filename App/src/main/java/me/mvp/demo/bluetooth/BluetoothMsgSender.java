@@ -13,7 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.SynchronousQueue;
 
-public class BluetoothMsgSender {
+public abstract class BluetoothMsgSender {
     private final String TAG = "BluetoothMsgSender";
 
     private final int MSG_RELEASE_LOCK = 0x00;
@@ -22,7 +22,6 @@ public class BluetoothMsgSender {
     private final int TIME_OUT_RELASE_THRESHOLD = 5000;
     private final int DELAY_RELASE_WRITE_LOCK_THRESHOLD = 5;
 
-    private static BluetoothMsgSender mInstance = new BluetoothMsgSender();
 
     private ExecutorService mSingleThreadExecutor = Executors.newSingleThreadExecutor();
     private SynchronousQueue<BluetoothMessage> mMessagePool = new SynchronousQueue();
@@ -30,10 +29,6 @@ public class BluetoothMsgSender {
     private Semaphore mWriteCharacerLock = new Semaphore(1);
     private boolean isAddLock = false;
 
-
-    public static BluetoothMsgSender getInstance() {
-        return mInstance;
-    }
 
     private Handler mHandler = new Handler() {
         @Override
@@ -47,11 +42,7 @@ public class BluetoothMsgSender {
         }
     };
 
-    private BluetoothMsgSender() {
-        startListenMessage();
-    }
-
-    private void startListenMessage() {
+    public void startListenMessage() {
         mSingleThreadExecutor.execute(mListenMessageThread);
     }
 
@@ -65,10 +56,10 @@ public class BluetoothMsgSender {
 
 
     private void sendMessage(BluetoothMessage msg) throws InterruptedException {
-        if (BluetoothConnection.getInstance().isConnected()) {
+        if (getBluetoothConnection().isConnected()) {
             startCheckRelaseWriteLock();
             addWriteLock();
-            BluetoothConnection.getInstance().write(msg, new BleWriteCallback() {
+            getBluetoothConnection().write(msg, new BleWriteCallback() {
                 @Override
                 public void onWriteSuccess(int current, int total, byte[] justWrite) {
                     Log.i(TAG, "onWriteSuccess current:" + current + ",total:" + total);
@@ -134,4 +125,6 @@ public class BluetoothMsgSender {
         mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
         mHandler.sendEmptyMessageDelayed(MSG_CHECK_TIMEOUT_RELEASE_LOCK, TIME_OUT_RELASE_THRESHOLD);
     }
+
+    public abstract BluetoothConnection getBluetoothConnection();
 }

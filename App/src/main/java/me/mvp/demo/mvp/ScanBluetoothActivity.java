@@ -30,6 +30,7 @@ import me.mvp.demo.app.utils.EventBusTags;
 import me.mvp.demo.bluetooth.BluetoothConnection;
 import me.mvp.demo.ui.adapter.BleDeviceListAdapter;
 import me.mvp.demo.ui.widget.dialog.LoadingDialog;
+import me.mvp.demo.yoyo.YoYoBlutoothConnection;
 import me.mvp.frame.base.BaseActivity;
 import me.mvp.frame.frame.IPresenter;
 
@@ -84,7 +85,7 @@ public class ScanBluetoothActivity extends BaseActivity {
             mRefresh.setRefreshing(false);
             BleManager.getInstance().cancelScan();
             //start connect
-            BluetoothConnection.getInstance().connect(device.getMac());
+            YoYoBlutoothConnection.getInstance().connect(device.getMac());
             LoadingDialog.showDialog(this, R.string.connectting);
         });
     }
