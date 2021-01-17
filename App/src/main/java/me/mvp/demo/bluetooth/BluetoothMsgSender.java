@@ -8,6 +8,8 @@ import com.blankj.utilcode.util.LogUtils;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.exception.BleException;
 
+import java.util.LinkedList;
+import java.util.Queue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
@@ -20,14 +22,13 @@ public abstract class BluetoothMsgSender {
     private final int MSG_CHECK_TIMEOUT_RELEASE_LOCK = 0x01;
 
     private final int TIME_OUT_RELASE_THRESHOLD = 5000;
-    private final int DELAY_RELASE_WRITE_LOCK_THRESHOLD = 5;
+    private final int DELAY_RELASE_WRITE_LOCK_THRESHOLD = 100;
 
+    private boolean isWritting = false;
 
     private ExecutorService mSingleThreadExecutor = Executors.newSingleThreadExecutor();
     private SynchronousQueue<BluetoothMessage> mMessagePool = new SynchronousQueue();
-
-    private Semaphore mWriteCharacerLock = new Semaphore(1);
-    private boolean isAddLock = false;
+    private Queue<BluetoothMessage> mCache = new LinkedList<>();
 
 
     private Handler mHandler = new Handler() {
@@ -36,35 +37,56 @@ public abstract class BluetoothMsgSender {
             switch (msg.what) {
                 case MSG_RELEASE_LOCK:
                 case MSG_CHECK_TIMEOUT_RELEASE_LOCK:
-                    releaseWriteLock();
+                    continueMsg();
                     break;
             }
         }
     };
+
+    private void continueMsg() {
+        if (!mCache.isEmpty()) {
+            addQueue(mCache.poll());
+        } else {
+            isWritting = false;
+            mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
+            Log.e(TAG, "data send finish");
+        }
+    }
 
     public void startListenMessage() {
         mSingleThreadExecutor.execute(mListenMessageThread);
     }
 
     public void putMessage(BluetoothMessage message) {
-        try {
-            mMessagePool.put(message);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
+        mCache.offer(message);
+        if (!isWritting) {
+            addQueue(mCache.poll());
         }
     }
 
 
-    private void sendMessage(BluetoothMessage msg) throws InterruptedException {
+    private void addQueue(BluetoothMessage message) {
+        Log.e(TAG, "addQueue cache size:" + mCache.size());
+        if (message != null) {
+            try {
+                mMessagePool.put(message);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+
+    private void sendMessage(BluetoothMessage msg) {
         if (getBluetoothConnection().isConnected()) {
+            isWritting = true;
             startCheckRelaseWriteLock();
-            addWriteLock();
             getBluetoothConnection().write(msg, new BleWriteCallback() {
                 @Override
                 public void onWriteSuccess(int current, int total, byte[] justWrite) {
                     Log.i(TAG, "onWriteSuccess current:" + current + ",total:" + total);
                     if (current >= total) {
-                        releaseWriteLock();
+                        continueMsg();
                     }
                 }
 
@@ -101,31 +123,15 @@ public abstract class BluetoothMsgSender {
         }
     }
 
-    private synchronized void addWriteLock() throws InterruptedException {
-        if (!isAddLock) {
-            Log.e(TAG,"addWriteLock");
-            isAddLock = true;
-            mWriteCharacerLock.acquire(1);
-        }
-    }
-
-    private synchronized void releaseWriteLock() {
-        if (isAddLock) {
-            Log.e(TAG,"releaseWriteLock");
-            isAddLock = false;
-            mWriteCharacerLock.release();
-        }
-    }
-
 
     private synchronized void delayReleaseWriteLock() {
-        Log.e(TAG,"delayReleaseWriteLock");
+        Log.e(TAG, "delayReleaseWriteLock");
         mHandler.removeMessages(MSG_RELEASE_LOCK);
         mHandler.sendEmptyMessageDelayed(MSG_RELEASE_LOCK, DELAY_RELASE_WRITE_LOCK_THRESHOLD);
     }
 
     //启动检信号量是否释放，防止死锁的出现
-    private synchronized void startCheckRelaseWriteLock(){
+    private synchronized void startCheckRelaseWriteLock() {
         mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
         mHandler.sendEmptyMessageDelayed(MSG_CHECK_TIMEOUT_RELEASE_LOCK, TIME_OUT_RELASE_THRESHOLD);
     }
