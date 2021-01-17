@@ -1,5 +1,7 @@
 package me.mvp.demo.bluetooth;
 
+import android.os.Handler;
+import android.os.Message;
 import android.util.Log;
 
 import com.clj.fastble.callback.BleWriteCallback;
@@ -9,21 +11,40 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.SynchronousQueue;
-import java.util.concurrent.locks.ReentrantLock;
 
 public class BluetoothMsgSender {
     private final String TAG = "BluetoothMsgSender";
+
+    private final int MSG_RELEASE_LOCK = 0x00;
+    private final int MSG_CHECK_TIMEOUT_RELEASE_LOCK = 0x01;
+
+    private final int TIME_OUT_RELASE_THRESHOLD = 5000;
+    private final int DELAY_RELASE_WRITE_LOCK_THRESHOLD = 5;
 
     private static BluetoothMsgSender mInstance = new BluetoothMsgSender();
 
     private ExecutorService mSingleThreadExecutor = Executors.newSingleThreadExecutor();
     private SynchronousQueue<BluetoothMessage> mMessagePool = new SynchronousQueue();
 
-    public static Semaphore mWriteCharacerLock = new Semaphore(1);
+    private Semaphore mWriteCharacerLock = new Semaphore(1);
+    private boolean isAddLock = false;
+
 
     public static BluetoothMsgSender getInstance() {
         return mInstance;
     }
+
+    private Handler mHandler = new Handler() {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
+                case MSG_RELEASE_LOCK:
+                case MSG_CHECK_TIMEOUT_RELEASE_LOCK:
+                    releaseWriteLock();
+                    break;
+            }
+        }
+    };
 
     private BluetoothMsgSender() {
         startListenMessage();
@@ -44,20 +65,21 @@ public class BluetoothMsgSender {
 
     private void sendMessage(BluetoothMessage msg) throws InterruptedException {
         if (BluetoothConnection.getInstance().isConnected()) {
-            mWriteCharacerLock.acquire(1);
+            startCheckRelaseWriteLock();
+            addWriteLock();
             BluetoothConnection.getInstance().write(msg, new BleWriteCallback() {
                 @Override
                 public void onWriteSuccess(int current, int total, byte[] justWrite) {
                     Log.i(TAG, "onWriteSuccess current:" + current + ",total:" + total);
                     if (current >= total) {
-                        mWriteCharacerLock.release();
+                        releaseWriteLock();
                     }
                 }
 
                 @Override
                 public void onWriteFailure(BleException exception) {
                     Log.i(TAG, "onWriteFailure:" + exception.toString());
-                    mWriteCharacerLock.release();
+                    delayReleaseWriteLock();
                 }
             });
         } else {
@@ -66,11 +88,10 @@ public class BluetoothMsgSender {
         }
     }
 
+
     ListenMessageThread mListenMessageThread = new ListenMessageThread();
 
     public class ListenMessageThread implements Runnable {
-
-        private final ReentrantLock mLock = new ReentrantLock();
 
         @Override
         public void run() {
@@ -84,13 +105,31 @@ public class BluetoothMsgSender {
                 }
             }
         }
+    }
 
-        public void lock() {
-            mLock.lock();
+    private synchronized void addWriteLock() throws InterruptedException {
+        if (!isAddLock) {
+            isAddLock = true;
+            mWriteCharacerLock.acquire(1);
         }
+    }
 
-        public void unLock() {
-            mLock.unlock();
+    private synchronized void releaseWriteLock() {
+        if (isAddLock) {
+            isAddLock = false;
+            mWriteCharacerLock.release();
         }
+    }
+
+
+    private synchronized void delayReleaseWriteLock() {
+        mHandler.removeMessages(MSG_RELEASE_LOCK);
+        mHandler.sendEmptyMessageDelayed(MSG_RELEASE_LOCK, DELAY_RELASE_WRITE_LOCK_THRESHOLD);
+    }
+
+    //启动检信号量是否释放，防止死锁的出现
+    private synchronized void startCheckRelaseWriteLock(){
+        mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
+        mHandler.sendEmptyMessageDelayed(MSG_CHECK_TIMEOUT_RELEASE_LOCK, TIME_OUT_RELASE_THRESHOLD);
     }
 }
