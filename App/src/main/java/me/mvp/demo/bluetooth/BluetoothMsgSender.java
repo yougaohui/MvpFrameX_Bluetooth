@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 
+import com.blankj.utilcode.util.LogUtils;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.exception.BleException;
 
@@ -101,6 +102,7 @@ public class BluetoothMsgSender {
                     BluetoothMessage msg = mMessagePool.take();
                     sendMessage(msg);
                 } catch (InterruptedException e) {
+                    LogUtils.file(LogUtils.E, "ListenMessageThread InterruptedException");
                     e.printStackTrace();
                 }
             }
