@@ -89,9 +89,10 @@ public abstract class BluetoothMsgSender {
         public void run() {
             while (true) {
                 try {
-                    Log.i(TAG, "start read msg");
                     BluetoothMessage msg = mMessagePool.take();
+                    Log.i(TAG, "start read msg");
                     sendMessage(msg);
+                    Log.i(TAG, "finish msg");
                 } catch (InterruptedException e) {
                     LogUtils.file(LogUtils.E, "ListenMessageThread InterruptedException");
                     e.printStackTrace();
