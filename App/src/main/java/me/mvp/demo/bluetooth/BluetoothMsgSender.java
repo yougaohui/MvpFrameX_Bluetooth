@@ -102,6 +102,7 @@ public abstract class BluetoothMsgSender {
 
     private synchronized void addWriteLock() throws InterruptedException {
         if (!isAddLock) {
+            Log.e(TAG,"addWriteLock");
             isAddLock = true;
             mWriteCharacerLock.acquire(1);
         }
@@ -109,6 +110,7 @@ public abstract class BluetoothMsgSender {
 
     private synchronized void releaseWriteLock() {
         if (isAddLock) {
+            Log.e(TAG,"releaseWriteLock");
             isAddLock = false;
             mWriteCharacerLock.release();
         }
@@ -116,6 +118,7 @@ public abstract class BluetoothMsgSender {
 
 
     private synchronized void delayReleaseWriteLock() {
+        Log.e(TAG,"delayReleaseWriteLock");
         mHandler.removeMessages(MSG_RELEASE_LOCK);
         mHandler.sendEmptyMessageDelayed(MSG_RELEASE_LOCK, DELAY_RELASE_WRITE_LOCK_THRESHOLD);
     }

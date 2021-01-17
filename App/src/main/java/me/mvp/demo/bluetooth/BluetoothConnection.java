@@ -47,6 +47,7 @@ public abstract class BluetoothConnection implements BleConfigImp {
 
             @Override
             public void onDisConnected(boolean isActiveDisConnected, BleDevice device, BluetoothGatt gatt, int status) {
+                Log.e(TAG, "onDisConnected:" + device.getMac());
                 mConnectedDeivce = null;
                 EventBusUtils.post(new BleConnectEvent(BluetoothGatt.STATE_DISCONNECTED), EventBusTags.CONNECT_STATE);
             }
@@ -54,8 +55,8 @@ public abstract class BluetoothConnection implements BleConfigImp {
     }
 
 
-    public void write(BluetoothMessage message,BleWriteCallback callback) {
-        mBleManager.write(mConnectedDeivce, getServiceUUID(), getWriteCharcUUID(), message.getValue(),callback);
+    public void write(BluetoothMessage message, BleWriteCallback callback) {
+        mBleManager.write(mConnectedDeivce, getServiceUUID(), getWriteCharcUUID(), message.getValue(), callback);
     }
 
     public void read(BleReadCallback callback) {
@@ -79,7 +80,7 @@ public abstract class BluetoothConnection implements BleConfigImp {
                     @Override
                     public void onNotifyFailure(BleException exception) {
                         Log.e(TAG, "onNotifyFailure " + exception.toString());
-                        mBleManager.disconnect(bleDevice);
+                        disconnect(bleDevice);
                     }
 
                     @Override
@@ -87,6 +88,11 @@ public abstract class BluetoothConnection implements BleConfigImp {
                         Log.i(TAG, "recvData:" + ConvertUtils.bytes2HexString(data));
                     }
                 });
+    }
+
+    public void disconnect(BleDevice bleDevice) {
+        Log.e(TAG, "ble disconnect :" + bleDevice.getMac());
+        mBleManager.disconnect(bleDevice);
     }
 
     public boolean isConnected() {
