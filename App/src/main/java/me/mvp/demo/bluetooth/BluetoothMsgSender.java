@@ -21,7 +21,7 @@ public abstract class BluetoothMsgSender {
 
     private boolean isWritting = false;
 
-    private Queue<BluetoothMessage> mCache = new LinkedList<>();
+    private Queue<BluetoothMessage> mMessagePool = new LinkedList<>();
 
 
     private Handler mHandler = new Handler() {
@@ -37,8 +37,8 @@ public abstract class BluetoothMsgSender {
     };
 
     private void continueMsg() {
-        if (!mCache.isEmpty()) {
-            sendMessage(mCache.poll());
+        if (!mMessagePool.isEmpty()) {
+            sendMessage(mMessagePool.poll());
         } else {
             isWritting = false;
             mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
@@ -48,17 +48,17 @@ public abstract class BluetoothMsgSender {
 
 
     public void putMessage(BluetoothMessage message) {
-        mCache.offer(message);
+        mMessagePool.offer(message);
         if (!isWritting) {
             isWritting = true;
-            sendMessage(mCache.poll());
+            sendMessage(mMessagePool.poll());
         }
     }
 
 
     private void sendMessage(BluetoothMessage msg) {
         if (getBluetoothConnection().isConnected()) {
-            Log.e(TAG, "cacheSize:" + mCache.size() + "；send message :" + msg.toString());
+            Log.e(TAG, "cacheSize:" + mMessagePool.size() + "；send message :" + msg.toString());
             startCheckRelaseWriteLock();
             getBluetoothConnection().write(msg, new BleWriteCallback() {
                 @Override
@@ -78,7 +78,7 @@ public abstract class BluetoothMsgSender {
         } else {
             Log.e(TAG, "ble disconencted");
             isWritting = false;
-            mCache.clear();
+            mMessagePool.clear();
         }
     }
 
