@@ -1,7 +1,6 @@
 package me.mvp.demo.yoyo;
 
 import me.mvp.demo.bluetooth.BluetoothConnection;
-import me.mvp.demo.bluetooth.BluetoothMessage;
 import me.mvp.demo.bluetooth.BluetoothMsgSender;
 
 public class YoYoBluetoothMessageSender extends BluetoothMsgSender {
@@ -10,10 +9,6 @@ public class YoYoBluetoothMessageSender extends BluetoothMsgSender {
 
     public static YoYoBluetoothMessageSender getInstance() {
         return mInstance;
-    }
-
-    public YoYoBluetoothMessageSender() {
-        startListenMessage();
     }
 
     @Override

@@ -4,16 +4,11 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 
-import com.blankj.utilcode.util.LogUtils;
 import com.clj.fastble.callback.BleWriteCallback;
 import com.clj.fastble.exception.BleException;
 
 import java.util.LinkedList;
 import java.util.Queue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.SynchronousQueue;
 
 public abstract class BluetoothMsgSender {
     private final String TAG = "BluetoothMsgSender";
@@ -26,8 +21,6 @@ public abstract class BluetoothMsgSender {
 
     private boolean isWritting = false;
 
-    private ExecutorService mSingleThreadExecutor = Executors.newSingleThreadExecutor();
-    private SynchronousQueue<BluetoothMessage> mMessagePool = new SynchronousQueue();
     private Queue<BluetoothMessage> mCache = new LinkedList<>();
 
 
@@ -45,7 +38,7 @@ public abstract class BluetoothMsgSender {
 
     private void continueMsg() {
         if (!mCache.isEmpty()) {
-            addQueue(mCache.poll());
+            sendMessage(mCache.poll());
         } else {
             isWritting = false;
             mHandler.removeMessages(MSG_CHECK_TIMEOUT_RELEASE_LOCK);
@@ -53,33 +46,19 @@ public abstract class BluetoothMsgSender {
         }
     }
 
-    public void startListenMessage() {
-        mSingleThreadExecutor.execute(mListenMessageThread);
-    }
 
     public void putMessage(BluetoothMessage message) {
         mCache.offer(message);
         if (!isWritting) {
-            addQueue(mCache.poll());
-        }
-    }
-
-
-    private void addQueue(BluetoothMessage message) {
-        Log.e(TAG, "addQueue cache size:" + mCache.size());
-        if (message != null) {
-            try {
-                mMessagePool.put(message);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
+            isWritting = true;
+            sendMessage(mCache.poll());
         }
     }
 
 
     private void sendMessage(BluetoothMessage msg) {
         if (getBluetoothConnection().isConnected()) {
-            isWritting = true;
+            Log.e(TAG, "cacheSize:" + mCache.size() + "；send message :" + msg.toString());
             startCheckRelaseWriteLock();
             getBluetoothConnection().write(msg, new BleWriteCallback() {
                 @Override
@@ -98,28 +77,8 @@ public abstract class BluetoothMsgSender {
             });
         } else {
             Log.e(TAG, "ble disconencted");
-            mMessagePool.clear();
-        }
-    }
-
-
-    ListenMessageThread mListenMessageThread = new ListenMessageThread();
-
-    public class ListenMessageThread implements Runnable {
-
-        @Override
-        public void run() {
-            while (true) {
-                try {
-                    BluetoothMessage msg = mMessagePool.take();
-                    Log.i(TAG, "start read msg:" + msg.toString());
-                    sendMessage(msg);
-                    Log.i(TAG, "finish msg");
-                } catch (InterruptedException e) {
-                    LogUtils.file(LogUtils.E, "ListenMessageThread InterruptedException");
-                    e.printStackTrace();
-                }
-            }
+            isWritting = false;
+            mCache.clear();
         }
     }
 

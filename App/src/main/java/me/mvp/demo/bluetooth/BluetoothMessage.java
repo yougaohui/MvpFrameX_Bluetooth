@@ -1,18 +1,18 @@
 package me.mvp.demo.bluetooth;
 
-import java.util.Arrays;
+import com.blankj.utilcode.util.ConvertUtils;
 
 public class BluetoothMessage {
-    private String mExplain;
+    private String mExpression;
     private byte[] mData;
 
     public BluetoothMessage(byte[] data,String explain) {
-        mExplain = explain;
+        mExpression = explain;
         mData = data;
     }
 
     public String getExplain() {
-        return mExplain;
+        return mExpression;
     }
 
     public byte[] getValue() {
@@ -22,8 +22,8 @@ public class BluetoothMessage {
     @Override
     public String toString() {
         return "BluetoothMessage{" +
-                "mExplain='" + mExplain + '\'' +
-                ", mData=" + Arrays.toString(mData) +
+                "mExpression='" + mExpression + '\'' +
+                ", mData=" + ConvertUtils.bytes2HexString(mData) +
                 '}';
     }
 }
