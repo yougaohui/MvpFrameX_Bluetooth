@@ -10,9 +10,8 @@ import androidx.annotation.Nullable;
 import butterknife.BindView;
 import me.mvp.demo.R;
 import me.mvp.demo.bluetooth.BluetoothMessage;
-import me.mvp.demo.bluetooth.BluetoothMsgSender;
 import me.mvp.demo.yoyo.YoYoBluetoothMessageSender;
-import me.mvp.demo.yoyo.YoYoBlutoothConnection;
+import me.mvp.demo.yoyo.protocol.cmd.ConfigCmd;
 import me.mvp.frame.base.BaseActivity;
 import me.mvp.frame.frame.IPresenter;
 
@@ -40,5 +39,22 @@ public class FunctionActivity extends BaseActivity {
     public void onClickTest1(View view) {
         String content = mEdtContent.getText().toString();
         YoYoBluetoothMessageSender.getInstance().putMessage(new BluetoothMessage(content.getBytes(),"aaaaaaaaaa"));
+    }
+
+    public void onClickTest6(View view) {
+        ConfigCmd cmd = new ConfigCmd();
+        YoYoBluetoothMessageSender.getInstance().putMessage(new BluetoothMessage(cmd.encode(),"configCMd"));
+    }
+
+    public void onClickTest5(View view) {
+    }
+
+    public void onClickTest4(View view) {
+    }
+
+    public void onClickTest3(View view) {
+    }
+
+    public void onClickTest2(View view) {
     }
 }

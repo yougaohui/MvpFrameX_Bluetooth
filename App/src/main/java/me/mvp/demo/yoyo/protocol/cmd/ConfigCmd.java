@@ -32,7 +32,7 @@ public class ConfigCmd extends BaseProtocol {
 
     @Override
     protected byte[] getPayload() {
-        byte[] data = new byte[22];
+        byte[] data = new byte[26];
         int index = 0;
         data[index++] = (byte) (isOff ? 0 : 1);
         data[index++] = mWindPower;

@@ -112,7 +112,7 @@ public abstract class BluetoothMsgSender {
             while (true) {
                 try {
                     BluetoothMessage msg = mMessagePool.take();
-                    Log.i(TAG, "start read msg");
+                    Log.i(TAG, "start read msg:" + msg.toString());
                     sendMessage(msg);
                     Log.i(TAG, "finish msg");
                 } catch (InterruptedException e) {

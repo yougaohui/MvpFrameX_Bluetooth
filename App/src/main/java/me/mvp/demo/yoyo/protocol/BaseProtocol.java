@@ -10,7 +10,7 @@ public abstract class BaseProtocol {
 
     protected abstract byte[] getPayload();
 
-    protected byte[] encode() {
+    public final byte[] encode() {
         byte[] payload = getPayload();
         if (payload != null && payload.length > 0) {
             byte[] data = new byte[4 + payload.length];
